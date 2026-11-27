@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { color-scheme: dark; scroll-behavior: smooth; }
+  body { @apply bg-ink text-white font-sans antialiased; }
+  ::selection { background: #B6F23A; color: #101010; }
+  :focus-visible { @apply outline-none ring-2 ring-lime ring-offset-2 ring-offset-ink; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #2E2E2E; border-radius: 8px; }
+}
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-surface p-5 transition-colors; }
+  .card-hover { @apply hover:border-lime/40 hover:-translate-y-0.5 transition-all duration-300; }
+  .label { @apply text-xs font-semibold uppercase tracking-wider text-mute; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
