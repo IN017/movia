@@ -6,17 +6,26 @@ import { Button, Checkbox, Input, Modal, Notice } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { DEMO_EMAIL, DEMO_PASSWORD } from '../services/api'
 import { IMG, emailOk } from '../lib/utils'
+import { useAuth as useAuthContext } from '../hooks/useAuth'
 
 function Forgot({ open, onClose, initial }: { open: boolean; onClose: () => void; initial: string }) {
+  const { forgotPassword } = useAuthContext()
   const [email, setEmail] = useState(initial)
   const [err, setErr] = useState('')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!emailOk(email)) return setErr('Introduz um e-mail válido.')
     setErr(''); setBusy(true)
-    setTimeout(() => { setBusy(false); setSent(true) }, 900)
+    try {
+      await forgotPassword(email)
+      setSent(true)
+    } catch (er) {
+      setErr((er as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
   return (
     <Modal open={open} onClose={() => { onClose(); setSent(false) }} title="Recuperar palavra-passe">

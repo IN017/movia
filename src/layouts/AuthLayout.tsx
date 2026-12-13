@@ -20,11 +20,6 @@ export function AuthLayout({ title, subtitle, image, quote, children, wide }: { 
         <div className="absolute inset-0 bg-gradient-to-r from-ink/70 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-12">
           <p className="max-w-md text-3xl font-extrabold leading-tight">{quote}</p>
-          <div className="mt-6 flex gap-8 text-sm">
-            {[['+25 mil', 'membros activos'], ['1,2 M', 'treinos registados'], ['4,9 ★', 'avaliação média']].map(([a, b]) => (
-              <div key={b}><p className="text-2xl font-extrabold text-lime">{a}</p><p className="text-mute">{b}</p></div>
-            ))}
-          </div>
         </div>
       </aside>
     </div>

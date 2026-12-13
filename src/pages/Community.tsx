@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Heart, MessageCircle, Send, Trophy, Users } from 'lucide-react'
 import { Avatar, Badge, Button, Card, Chip, EmptyState, ErrorState, Img, PageHeader, ProgressBar, Segmented, Skeleton, Textarea } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -6,10 +6,9 @@ import { useResource } from '../hooks/useResource'
 import { useToast } from '../hooks/useToast'
 import { cn } from '../lib/utils'
 import type { Post } from '../data/seed'
+import { api } from '../services/api'
 
 const KINDS: Post['kind'][] = ['Conquista', 'Treino', 'Refeição', 'Dica']
-const BOARD = [['Mariana Tavares', 2840], ['Edson Kiala', 2615], ['Carlos Mendes', 2390], ['Beatriz Gomes', 2210], ['João Pedro', 1980]] as const
-
 export default function Community() {
   const { user } = useAuth()
   const toast = useToast()
@@ -20,27 +19,44 @@ export default function Community() {
   const [err, setErr] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [comment, setComment] = useState('')
+  const [board, setBoard] = useState<Array<{ name: string; points: number; me: boolean }>>([])
+  useEffect(() => { void api.leaderboard().then(setBoard).catch(() => setBoard([])) }, [])
 
   const error = posts.error || challenges.error
   if (error) return <ErrorState message={error} onRetry={() => { posts.reload(); challenges.reload() }} />
   if (!posts.data || !challenges.data || !user)
     return <div className="space-y-4" aria-busy="true"><Skeleton className="h-12 w-72" /><Skeleton className="h-40" /><Skeleton className="h-64" /></div>
 
-  const publish = () => {
+  const publish = async () => {
     if (text.trim().length < 5) return setErr('Escreve pelo menos 5 caracteres.')
     setErr('')
-    posts.update((p) => [{ id: 'p' + Date.now(), author: user.name, role: 'Tu', time: 'agora', kind, text: text.trim(), likes: 0, liked: false, comments: [] }, ...p])
-    setText(''); toast('Publicação partilhada com a comunidade!')
+    try {
+      await api.publishPost(kind, text.trim())
+      setText('')
+      posts.reload()
+      toast('Publicação partilhada com a comunidade!')
+    } catch (er) {
+      setErr((er as Error).message)
+    }
   }
-  const like = (id: string) => posts.update((p) => p.map((x) => (x.id === id ? { ...x, liked: !x.liked, likes: x.likes + (x.liked ? -1 : 1) } : x)))
-  const sendComment = (id: string) => {
+  const like = async (id: string) => {
+    await api.togglePostLike(id)
+    posts.reload()
+  }
+  const sendComment = async (id: string) => {
     if (!comment.trim()) return
-    posts.update((p) => p.map((x) => (x.id === id ? { ...x, comments: [...x.comments, { id: 'c' + Date.now(), author: user.name, text: comment.trim() }] } : x)))
-    setComment('')
+    try {
+      await api.commentPost(id, comment.trim())
+      setComment('')
+      posts.reload()
+    } catch (er) {
+      setErr((er as Error).message)
+    }
   }
-  const toggleJoin = (id: string) => {
+  const toggleJoin = async (id: string) => {
     const c = challenges.data!.find((x) => x.id === id)!
-    challenges.update((l) => l.map((x) => (x.id === id ? { ...x, joined: !x.joined, progress: x.joined ? 0 : 1, participants: x.participants + (x.joined ? -1 : 1) } : x)))
+    await api.toggleChallenge(id)
+    challenges.reload()
     toast(c.joined ? 'Saíste do desafio.' : `Entraste em “${c.title}”! Boa sorte 💪`, c.joined ? 'info' : 'success')
   }
   const encourage = (name: string) => toast(`Incentivo enviado a ${name.split(' ')[0]}! 👏`)
@@ -99,8 +115,10 @@ export default function Community() {
             <Card>
               <h2 className="mb-4 flex items-center gap-2 font-bold"><Trophy className="h-5 w-5 text-lime" />Ranking da semana</h2>
               <ol className="space-y-3">
-                {BOARD.map(([n, pts], i) => (
-                  <li key={n} className="flex items-center gap-3"><span className={cn('flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold', i === 0 ? 'bg-lime text-ink' : 'bg-surface2 text-mute')}>{i + 1}</span><Avatar name={n} size={32} /><span className="flex-1 truncate text-sm font-semibold">{n === 'Carlos Mendes' && user.name !== n ? n : n === 'Carlos Mendes' ? 'Tu' : n}</span><span className="text-sm font-bold text-lime">{pts}</span></li>
+                {board.length === 0 ? (
+                  <li className="text-sm text-mute">Ainda não há actividade suficiente para o ranking.</li>
+                ) : board.map((row, i) => (
+                  <li key={`${row.name}-${i}`} className="flex items-center gap-3"><span className={cn('flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold', i === 0 ? 'bg-lime text-ink' : 'bg-surface2 text-mute')}>{i + 1}</span><Avatar name={row.name} size={32} /><span className="flex-1 truncate text-sm font-semibold">{row.me ? 'Tu' : row.name}</span><span className="text-sm font-bold text-lime">{row.points}</span></li>
                 ))}
               </ol>
             </Card>

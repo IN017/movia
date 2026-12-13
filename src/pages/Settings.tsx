@@ -25,7 +25,7 @@ export default function Settings() {
   const key = `movia:${user?.email}:settings`
   const [s, setS] = useState(() => storage.read<{ workout: boolean; water: boolean; community: boolean; email: boolean; units: string }>(key) ?? { workout: true, water: true, community: false, email: true, units: 'metric' })
   const [pwOpen, setPwOpen] = useState(false)
-  const [pw, setPw] = useState({ a: '', b: '' })
+  const [pw, setPw] = useState({ current: '', a: '', b: '' })
   const [show, setShow] = useState(false)
   const [err, setErr] = useState('')
   const [delOpen, setDelOpen] = useState(false)
@@ -33,20 +33,28 @@ export default function Settings() {
   const isDemo = user?.email === DEMO_EMAIL
 
   const set = (k: keyof typeof s, v: boolean | string) => { const n = { ...s, [k]: v }; setS(n); storage.write(key, n); toast('Preferência guardada.') }
-  const changePw = (e: FormEvent) => {
+  const changePw = async (e: FormEvent) => {
     e.preventDefault()
     if (isDemo) return setErr('A conta de demonstração não permite alterar a palavra-passe.')
+    if (!pw.current) return setErr('Indica a palavra-passe actual.')
     if (pw.a.length < 8) return setErr('Mínimo de 8 caracteres.')
     if (pw.a !== pw.b) return setErr('As palavras-passe não coincidem.')
-    const users = storage.read<{ email: string; password: string; name: string }[]>('movia:users') ?? []
-    storage.write('movia:users', users.map((u) => (u.email === user?.email ? { ...u, password: pw.a } : u)))
-    setPwOpen(false); setPw({ a: '', b: '' }); setErr(''); toast('Palavra-passe alterada.')
+    try {
+      await api.changePassword(pw.current, pw.a)
+      setPwOpen(false); setPw({ current: '', a: '', b: '' }); setErr(''); toast('Palavra-passe alterada.')
+    } catch (er) {
+      setErr((er as Error).message)
+    }
   }
   const del = async () => {
     if (!user) return
-    await api.reset(user.email)
-    if (!isDemo) storage.write('movia:users', (storage.read<{ email: string }[]>('movia:users') ?? []).filter((u) => u.email !== user.email))
-    logout(); nav('/', { replace: true })
+    if (isDemo) {
+      await api.reset()
+    } else {
+      await api.removeAccount()
+    }
+    logout()
+    nav('/', { replace: true })
   }
 
   return (
@@ -83,6 +91,7 @@ export default function Settings() {
       <Modal open={pwOpen} onClose={() => setPwOpen(false)} title="Alterar palavra-passe">
         <form onSubmit={changePw} className="space-y-4" noValidate>
           {err && <Notice tone="error">{err}</Notice>}
+          <Input label="Palavra-passe actual" type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
           <Input label="Nova palavra-passe" type={show ? 'text' : 'password'} value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} right={<button type="button" onClick={() => setShow(!show)} aria-label="Mostrar/ocultar" className="rounded-lg p-2 text-mute">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>} />
           <Input label="Confirmar nova palavra-passe" type={show ? 'text' : 'password'} value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} />
           <Button type="submit" full size="lg">Guardar</Button>

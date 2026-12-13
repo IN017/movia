@@ -5,6 +5,7 @@ import { Button, Skeleton } from './components/ui'
 import { Logo } from './components/Logo'
 
 const Landing = lazy(() => import('./pages/Landing'))
+const Assessment = lazy(() => import('./pages/Assessment'))
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
 const Onboarding = lazy(() => import('./pages/Onboarding'))
@@ -38,6 +39,7 @@ export default function App() {
     <Suspense fallback={<Fallback />}>
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/avaliacao" element={<Assessment />} />
         <Route path="/entrar" element={<Login />} />
         <Route path="/registo" element={<Register />} />
         <Route path="/onboarding" element={<Onboarding />} />

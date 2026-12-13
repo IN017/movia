@@ -1,10 +1,10 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { DEMO_EMAIL, DEMO_PASSWORD, storage } from '../services/api'
-import { seed, type Profile } from '../data/seed'
-import { today } from '../lib/utils'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { DEMO_EMAIL, DEMO_PASSWORD } from '../services/api'
+import { clearToken, getToken, setToken } from '../services/http'
+import { http } from '../services/http'
+import { api } from '../services/api'
 
 type Session = { email: string; name: string }
-type StoredUser = { email: string; password: string; name: string }
 export type RegisterData = { name: string; email: string; phone: string; birth: string; gender: string; password: string }
 
 type AuthCtx = {
@@ -14,18 +14,15 @@ type AuthCtx = {
   register: (d: RegisterData) => Promise<void>
   logout: () => void
   setName: (n: string) => void
+  forgotPassword: (email: string) => Promise<void>
 }
 const Ctx = createContext<AuthCtx>(null!)
 const SESSION = 'movia:session'
-const USERS = 'movia:users'
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-function readSession(): Session | null {
-  try { return JSON.parse(sessionStorage.getItem(SESSION) ?? localStorage.getItem(SESSION) ?? 'null') } catch { return null }
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Session | null>(readSession)
+  const [user, setUser] = useState<Session | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem(SESSION) ?? localStorage.getItem(SESSION) ?? 'null') } catch { return null }
+  })
 
   const start = useCallback((s: Session, remember: boolean) => {
     sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION)
@@ -34,33 +31,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(s)
   }, [])
 
+  useEffect(() => {
+    const logout = () => { setUser(null); sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION) }
+    window.addEventListener('movia:logout', logout)
+    if (getToken() && !user) {
+      http<{ user: Session }>('/api/auth/me').then((data) => start(data.user, !!localStorage.getItem('movia:token'))).catch(logout)
+    }
+    return () => window.removeEventListener('movia:logout', logout)
+  }, [start, user])
+
   const value = useMemo<AuthCtx>(() => ({
     user,
     async login(email, password, remember) {
-      await wait(900)
       const mail = email.trim().toLowerCase()
-      if (mail === DEMO_EMAIL && password === DEMO_PASSWORD) return start({ email: mail, name: 'Carlos Mendes' }, remember)
-      const u = (storage.read<StoredUser[]>(USERS) ?? []).find((x) => x.email === mail)
-      if (!u || u.password !== password) throw new Error('E-mail ou palavra-passe incorrectos.')
-      start({ email: u.email, name: u.name }, remember)
+      const result = await http<{ token: string; user: Session }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: mail, password }) })
+      setToken(result.token, remember)
+      start({ email: result.user.email, name: result.user.name }, remember)
     },
     async loginDemo() {
-      await wait(700)
-      start({ email: DEMO_EMAIL, name: 'Carlos Mendes' }, true)
+      const result = await http<{ token: string; user: Session }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: DEMO_EMAIL, password: DEMO_PASSWORD }) })
+      setToken(result.token, true)
+      start({ email: result.user.email, name: result.user.name }, true)
     },
     async register(d) {
-      await wait(1000)
-      const mail = d.email.trim().toLowerCase()
-      const users = storage.read<StoredUser[]>(USERS) ?? []
-      if (mail === DEMO_EMAIL || users.some((u) => u.email === mail)) throw new Error('Já existe uma conta com este e-mail.')
-      // DEMO: palavra-passe guardada em claro apenas para a demonstração. Com API real, o hash é feito no servidor.
-      users.push({ email: mail, password: d.password, name: d.name.trim() })
-      storage.write(USERS, users)
-      const profile: Profile = { ...seed('profile', false), name: d.name.trim(), email: mail, phone: d.phone, birth: d.birth, gender: d.gender, memberSince: today() }
-      storage.write(`movia:${mail}:profile`, profile)
-      start({ email: mail, name: d.name.trim() }, true)
+      const result = await http<{ token: string; user: Session }>('/api/auth/register', { method: 'POST', body: JSON.stringify(d) })
+      setToken(result.token, true)
+      start({ email: result.user.email, name: result.user.name }, true)
     },
-    logout() { sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION); setUser(null) },
+    logout() { clearToken(); sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION); setUser(null) },
     setName(name) {
       setUser((u) => {
         if (!u) return u
@@ -69,6 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         st.setItem(SESSION, JSON.stringify(s))
         return s
       })
+    },
+    async forgotPassword(email) {
+      await api.forgotPassword(email)
     },
   }), [user, start])
 

@@ -12,6 +12,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: 'sm' | 'md' | 'lg'
   loading?: boolean
   to?: string
+  onNavigate?: () => void
   href?: string
   full?: boolean
 }
@@ -24,12 +25,12 @@ const variants = {
 }
 const sizes = { sm: 'h-9 px-3.5 text-sm', md: 'h-11 px-5 text-sm', lg: 'h-14 px-7 text-base' }
 
-export function Button({ variant = 'primary', size = 'md', loading, to, href, full, className, children, disabled, ...rest }: BtnProps) {
+export function Button({ variant = 'primary', size = 'md', loading, to, onNavigate, href, full, className, children, disabled, ...rest }: BtnProps) {
   const cls = cn(
     'inline-flex items-center justify-center gap-2 rounded-xl font-bold transition-all duration-200 active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none select-none whitespace-nowrap',
     variants[variant], sizes[size], full && 'w-full', className,
   )
-  if (to) return <Link to={to} className={cls}>{children}</Link>
+  if (to) return <Link to={to} onClick={onNavigate} className={cls}>{children}</Link>
   if (href) return <a href={href} className={cls}>{children}</a>
   return (
     <button className={cls} disabled={disabled || loading} {...rest}>

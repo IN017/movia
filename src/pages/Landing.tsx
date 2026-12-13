@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BarChart3, BedDouble, Check, Dumbbell, Flame, Heart, Menu, Quote, Salad, Smartphone, Star, Target, Users, X, Droplets, MapPin, Mail, Phone } from 'lucide-react'
+import { ArrowRight, BarChart3, BedDouble, Check, Dumbbell, Flame, Heart, Menu, Salad, Smartphone, Target, Users, X, Droplets, MapPin, Mail, Phone } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { Button, Card, Img, Input, Notice, Textarea } from '../components/ui'
 import { IMG, emailOk } from '../lib/utils'
+import { api } from '../services/api'
 
 const LINKS = [['Início', '#inicio'], ['Funcionalidades', '#funcionalidades'], ['Sobre nós', '#sobre'], ['Contactos', '#contactos']]
 
@@ -15,6 +16,7 @@ function Navbar() {
         <Logo />
         <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
           {LINKS.map(([l, h]) => <a key={h} href={h} className="text-sm font-semibold text-mute transition-colors hover:text-white">{l}</a>)}
+          <Link to="/avaliacao" className="text-sm font-semibold text-mute transition-colors hover:text-lime">Avaliação física</Link>
         </nav>
         <div className="hidden items-center gap-2 md:flex">
           <Button to="/entrar" variant="ghost" size="sm">Entrar</Button>
@@ -27,6 +29,7 @@ function Navbar() {
       {open && (
         <div className="animate-fadeUp border-t border-line bg-ink px-5 pb-6 pt-3 md:hidden">
           {LINKS.map(([l, h]) => <a key={h} href={h} onClick={() => setOpen(false)} className="block border-b border-line py-3.5 font-semibold">{l}</a>)}
+          <Link to="/avaliacao" onClick={() => setOpen(false)} className="block border-b border-line py-3.5 font-semibold text-lime">Avaliação física</Link>
           <div className="mt-5 grid grid-cols-2 gap-3"><Button to="/entrar" variant="outline">Entrar</Button><Button to="/registo">Criar conta</Button></div>
         </div>
       )}
@@ -43,18 +46,12 @@ const FEATURES = [
   { icon: Users, t: 'Comunidade', d: 'Partilha conquistas, entra em desafios e inspira-te com quem treina contigo.' },
 ]
 
-const TESTIMONIALS = [
-  { n: 'Mariana T.', r: 'Luanda · 8 meses na MOVIA', t: 'Pela primeira vez consigo ver o meu progresso todo no mesmo sítio. Treino, comida e sono — finalmente faz sentido.' },
-  { n: 'Edson K.', r: 'Benguela · 5 meses na MOVIA', t: 'Os planos são claros e o registo é rápido. Já não falho treinos porque a sequência de dias não me deixa desistir.' },
-  { n: 'Beatriz G.', r: 'Huambo · 3 meses na MOVIA', t: 'Comecei do zero em casa. O onboarding montou-me um plano à medida e a comunidade deu-me a motivação que faltava.' },
-]
-
 function Contact() {
   const [f, setF] = useState({ name: '', email: '', msg: '' })
   const [err, setErr] = useState<Record<string, string>>({})
   const [ok, setOk] = useState(false)
   const [busy, setBusy] = useState(false)
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const x: Record<string, string> = {}
     if (f.name.trim().length < 2) x.name = 'Indica o teu nome.'
@@ -63,7 +60,15 @@ function Contact() {
     setErr(x); setOk(false)
     if (Object.keys(x).length) return
     setBusy(true)
-    setTimeout(() => { setBusy(false); setOk(true); setF({ name: '', email: '', msg: '' }) }, 900)
+    try {
+      await api.contact(f.name, f.email, f.msg)
+      setOk(true)
+      setF({ name: '', email: '', msg: '' })
+    } catch (er) {
+      setErr({ msg: (er as Error).message })
+    } finally {
+      setBusy(false)
+    }
   }
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
@@ -101,6 +106,7 @@ export default function Landing() {
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Button to="/registo" size="lg">Começar agora <ArrowRight className="h-5 w-5" /></Button>
+              <Button to="/avaliacao" variant="outline" size="lg">Avaliar a minha condição</Button>
               <Button href="#funcionalidades" variant="outline" size="lg">Ver funcionalidades</Button>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-mute">
@@ -115,12 +121,12 @@ export default function Landing() {
               <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" />
             </div>
             <Card className="absolute -bottom-5 -left-3 w-56 animate-fadeUp !bg-surface/95 backdrop-blur sm:-left-8">
-              <p className="label">Sequência activa</p>
-              <p className="mt-1 flex items-center gap-2 text-3xl font-extrabold"><Flame className="h-6 w-6 text-lime" />18 dias</p>
+              <p className="label">Acompanhe o teu progresso</p>
+              <p className="mt-1 flex items-center gap-2 text-lg font-extrabold"><Flame className="h-5 w-5 text-lime" />Consistência diária</p>
             </Card>
             <Card className="absolute -right-2 top-8 w-48 animate-fadeUp !bg-surface/95 backdrop-blur sm:-right-6">
-              <p className="label">Treino de hoje</p>
-              <p className="mt-1 font-bold">Push · 60 min</p>
+              <p className="label">Plano personalizado</p>
+              <p className="mt-1 font-bold">Ao teu ritmo</p>
               <div className="mt-3 h-2 rounded-full bg-surface2"><div className="h-full w-3/4 rounded-full bg-lime" /></div>
             </Card>
           </div>
@@ -177,7 +183,7 @@ export default function Landing() {
           <div className="aspect-square overflow-hidden rounded-3xl border border-line"><Img src={IMG.gymWoman} alt="Mulher a treinar" className="h-full w-full" /></div>
           <Card className="absolute -bottom-5 right-4 flex items-center gap-3 !bg-surface/95 backdrop-blur">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-lime/15 text-lime"><Droplets /></span>
-            <div><p className="text-xl font-extrabold">8/8 copos</p><p className="text-xs text-mute">Meta de hidratação cumprida</p></div>
+            <div><p className="text-xl font-extrabold">Hidratação</p><p className="text-xs text-mute">Regista os teus copos de água</p></div>
           </Card>
         </div>
         <div>
@@ -200,30 +206,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Testemunhos */}
-      <section className="border-y border-line bg-surface/40 py-20">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="label text-lime">Testemunhos</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Quem se move, sente a diferença</h2>
-            <p className="mt-2 text-xs text-neutral-500">Testemunhos ilustrativos, para fins de demonstração.</p>
-          </div>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {TESTIMONIALS.map((t) => (
-              <Card key={t.n} className="flex flex-col p-6">
-                <Quote className="h-7 w-7 text-lime" />
-                <p className="mt-4 flex-1 leading-relaxed text-neutral-200">{t.t}</p>
-                <div className="mt-6 flex items-center gap-3 border-t border-line pt-5">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-lime font-extrabold text-ink">{t.n[0]}</span>
-                  <div className="flex-1"><p className="font-bold">{t.n}</p><p className="text-xs text-mute">{t.r}</p></div>
-                  <span className="flex text-lime" aria-label="5 estrelas">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className="h-3.5 w-3.5 fill-current" />)}</span>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Sobre nós */}
       <section id="sobre" className="mx-auto grid max-w-7xl scroll-mt-16 gap-12 px-5 py-20 sm:px-8 lg:grid-cols-2">
         <div>
@@ -233,9 +215,9 @@ export default function Landing() {
           <p className="mt-4 leading-relaxed text-mute">Combinamos o rigor do treino de força com a leveza de uma experiência digital moderna, pensada para a realidade e para o dia-a-dia de quem quer evoluir.</p>
         </div>
         <div className="grid grid-cols-2 gap-4">
-          {[['+25 mil', 'membros activos', Users], ['1,2 M', 'treinos registados', Dumbbell], ['94 %', 'mantêm a rotina após 30 dias', Heart], ['4,9', 'avaliação média', Star]].map(([v, l, I]) => {
+          {[['Treino', 'Planos e registos de actividade', Dumbbell], ['Nutrição', 'Refeições, calorias e hidratação', Salad], ['Descanso', 'Sono e recuperação', Heart], ['Comunidade', 'Publicações e desafios', Users]].map(([t, d, I]) => {
             const Icon = I as typeof Users
-            return <Card key={l as string} className="p-6"><Icon className="h-6 w-6 text-lime" /><p className="mt-4 text-3xl font-extrabold">{v as string}</p><p className="mt-1 text-sm text-mute">{l as string}</p></Card>
+            return <Card key={t as string} className="p-6"><Icon className="h-6 w-6 text-lime" /><p className="mt-4 text-lg font-extrabold">{t as string}</p><p className="mt-1 text-sm text-mute">{d as string}</p></Card>
           })}
         </div>
       </section>

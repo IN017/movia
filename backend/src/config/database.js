@@ -1,0 +1,15 @@
+import { Sequelize } from 'sequelize'
+import { env } from './env.js'
+
+const { db } = env
+
+export const sequelize =
+  db.dialect === 'sqlite'
+    ? new Sequelize({ dialect: 'sqlite', storage: db.storage, logging: false })
+    : new Sequelize(db.name, db.user, db.pass, {
+        host: db.host,
+        port: db.port,
+        dialect: db.dialect,
+        logging: false,
+        define: { charset: 'utf8mb4', collate: 'utf8mb4_unicode_ci' },
+      })

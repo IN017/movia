@@ -5,21 +5,28 @@ import { AuthLayout } from '../layouts/AuthLayout'
 import { Button, Checkbox, Input, Notice, Select } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { IMG, cn, emailOk, passwordScore, phoneOk } from '../lib/utils'
+import { api } from '../services/api'
+import type { FitnessAssessment } from '../lib/fitnessAssessment'
+import { clearPendingAssessment, getPendingAssessment } from '../lib/assessmentTransfer'
 
 const LEVELS = ['Muito fraca', 'Fraca', 'Razoável', 'Boa', 'Forte']
 
 export default function Register() {
   const { user, register } = useAuth()
   const nav = useNavigate()
+  const assessment: FitnessAssessment | null = getPendingAssessment()
   const [f, setF] = useState({ name: '', email: '', phone: '', birth: '', gender: '', pw: '', pw2: '', terms: false })
+  const [saveAssessment, setSaveAssessment] = useState(false)
   const [show, setShow] = useState(false)
   const [errs, setErrs] = useState<Record<string, string>>({})
   const [formErr, setFormErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [ok, setOk] = useState(false)
+  const [accountCreated, setAccountCreated] = useState(false)
+  const [assessmentSaved, setAssessmentSaved] = useState(false)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }))
 
-  if (user && !ok) return <Navigate to="/app" replace />
+  if (user && !ok && !accountCreated) return <Navigate to="/app" replace />
 
   const validate = () => {
     const x: Record<string, string> = {}
@@ -45,8 +52,42 @@ export default function Register() {
     setBusy(true)
     try {
       await register({ name: f.name, email: f.email, phone: f.phone, birth: f.birth, gender: f.gender, password: f.pw })
-      setOk(true); setTimeout(() => nav('/onboarding', { replace: true }), 800)
-    } catch (er) { setFormErr((er as Error).message); setBusy(false) }
+      setAccountCreated(true)
+      setOk(true)
+    } catch (er) {
+      setFormErr((er as Error).message)
+      setBusy(false)
+      return
+    }
+
+    if (assessment && saveAssessment) {
+      try {
+        await api.set('assessment', '', { consent: true, data: assessment })
+        setAssessmentSaved(true)
+        clearPendingAssessment()
+      } catch (er) {
+        setFormErr(`A conta foi criada, mas não foi possível guardar a avaliação: ${(er as Error).message}`)
+        setBusy(false)
+        return
+      }
+    } else {
+      clearPendingAssessment()
+    }
+    setTimeout(() => nav('/onboarding', { replace: true }), 800)
+  }
+
+  const retryAssessmentSave = async () => {
+    if (!assessment) return
+    setBusy(true); setFormErr('')
+    try {
+      await api.set('assessment', '', { consent: true, data: assessment })
+      setAssessmentSaved(true)
+      clearPendingAssessment()
+      setTimeout(() => nav('/onboarding', { replace: true }), 500)
+    } catch (er) {
+      setFormErr(`Não foi possível guardar a avaliação: ${(er as Error).message}`)
+      setBusy(false)
+    }
   }
 
   const score = passwordScore(f.pw)
@@ -56,7 +97,11 @@ export default function Register() {
     <AuthLayout wide title="Cria a tua conta" subtitle="Começa a tua transformação em menos de um minuto." image={IMG.gymWoman} quote="Cada treino é um voto na pessoa em que te queres tornar.">
       <form onSubmit={submit} noValidate className="space-y-4">
         {formErr && <Notice tone="error">{formErr}</Notice>}
-        {ok && <Notice tone="success">Conta criada com sucesso! Vamos configurar o teu perfil…</Notice>}
+        {ok && <Notice tone="success">{assessment && saveAssessment ? assessmentSaved ? 'Conta criada e avaliação guardada com o teu consentimento.' : 'Conta criada. A avaliação ainda não foi guardada.' : 'Conta criada com sucesso! Vamos configurar o teu perfil…'}</Notice>}
+        {accountCreated && assessment && saveAssessment && formErr && <>
+          <Button type="button" variant="outline" full loading={busy} onClick={retryAssessmentSave}>Tentar guardar a avaliação novamente</Button>
+          <Button type="button" variant="ghost" full disabled={busy} onClick={() => { clearPendingAssessment(); setSaveAssessment(false); nav('/onboarding', { replace: true }) }}>Continuar sem guardar a avaliação</Button>
+        </>}
         <Input label="Nome completo" autoComplete="name" value={f.name} onChange={set('name')} error={errs.name} icon={<User className="h-4 w-4" />} placeholder="Ex.: Ana Silva" />
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="E-mail" type="email" autoComplete="email" value={f.email} onChange={set('email')} error={errs.email} icon={<Mail className="h-4 w-4" />} placeholder="o.teu@email.com" />
@@ -82,7 +127,10 @@ export default function Register() {
         <Checkbox checked={f.terms} onChange={(v) => setF({ ...f, terms: v })} error={errs.terms}>
           Li e aceito os <a href="/#contactos" className="font-semibold text-lime hover:underline">Termos e Condições</a> e a <a href="/#contactos" className="font-semibold text-lime hover:underline">Política de Privacidade</a>.
         </Checkbox>
-        <Button type="submit" size="lg" full loading={busy}>Criar conta</Button>
+        {assessment && <Checkbox checked={saveAssessment} onChange={setSaveAssessment}>
+          Autorizo guardar a avaliação inicial na minha conta MOVIA. Esta autorização é opcional e posso continuar sem guardar estes dados.
+        </Checkbox>}
+        {!accountCreated && <Button type="submit" size="lg" full loading={busy}>Criar conta</Button>}
         <p className="text-center text-sm text-mute">Já tens conta? <Link to="/entrar" className="font-bold text-lime hover:underline">Entrar</Link></p>
       </form>
     </AuthLayout>

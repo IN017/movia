@@ -28,11 +28,17 @@ export function useResource<K extends Key>(key: K) {
 
   const update = useCallback((fn: (d: Store[K]) => Store[K]) => {
     if (!ref.current) return
+    const previous = ref.current
     const next = fn(ref.current)
     ref.current = next
     setData(next)
-    void api.set(key, email, next)
-  }, [key, email])
+    void api.set(key, email, next).catch((e: Error) => {
+      ref.current = previous
+      setData(previous)
+      setError(e.message || 'Não foi possível guardar a alteração.')
+      load()
+    })
+  }, [key, email, load])
 
   return { data, loading, error, reload: load, update }
 }
