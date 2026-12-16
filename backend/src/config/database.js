@@ -10,6 +10,7 @@ export const sequelize =
         host: db.host,
         port: db.port,
         dialect: db.dialect,
+        ...(db.ssl ? { dialectOptions: { ssl: { minVersion: 'TLSv1.2' } } } : {}),
         logging: false,
         define: { charset: 'utf8mb4', collate: 'utf8mb4_unicode_ci' },
       })

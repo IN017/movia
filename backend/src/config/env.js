@@ -21,6 +21,7 @@ export const env = {
     name: process.env.DB_NAME ?? 'movia',
     user: process.env.DB_USER ?? 'movia',
     pass: process.env.DB_PASS ?? '',
+    ssl: process.env.DB_SSL === 'true',
     storage: process.env.DB_STORAGE ?? './movia.sqlite',
   },
 }
