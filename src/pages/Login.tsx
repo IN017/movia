@@ -4,7 +4,6 @@ import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { Button, Checkbox, Input, Modal, Notice } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
-import { DEMO_EMAIL, DEMO_PASSWORD } from '../services/api'
 import { IMG, emailOk } from '../lib/utils'
 import { useAuth as useAuthContext } from '../hooks/useAuth'
 
@@ -94,11 +93,6 @@ export default function Login() {
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path fill="currentColor" d="M21.35 11.1H12v3.2h5.35c-.5 2.4-2.5 3.7-5.35 3.7a6 6 0 1 1 0-12c1.5 0 2.8.5 3.8 1.4l2.3-2.3A9.4 9.4 0 0 0 12 2.5a9.5 9.5 0 1 0 0 19c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.1z" /></svg>
           Continuar com Google (simulado)
         </Button>
-        <div className="rounded-xl border border-dashed border-line p-4 text-xs text-mute">
-          <p className="font-bold text-white">Conta de demonstração</p>
-          <p className="mt-1">{DEMO_EMAIL} · {DEMO_PASSWORD}</p>
-          <button type="button" className="mt-2 font-bold text-lime hover:underline" onClick={() => { setEmail(DEMO_EMAIL); setPw(DEMO_PASSWORD); setErrs({}); setFormErr('') }}>Preencher automaticamente</button>
-        </div>
         <p className="text-center text-sm text-mute">Ainda não tens conta? <Link to="/registo" className="font-bold text-lime hover:underline">Criar conta</Link></p>
       </form>
       <Forgot open={forgot} onClose={() => setForgot(false)} initial={email} />
