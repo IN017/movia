@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, Dumbbell, Drumstick, Lightbulb, LogOut, Mail, Menu, MessageSquareText, ShieldCheck, Trophy, Users, X } from 'lucide-react'
+import { BarChart3, Dumbbell, Drumstick, Lightbulb, LogOut, Mail, Menu, MessageSquareText, Settings, ShieldCheck, Trophy, User, Users, X } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { useAuth } from '../hooks/useAuth'
 import { cn } from '../lib/utils'
@@ -14,6 +14,8 @@ const items = [
   { to: '/admin/desafios', label: 'Desafios', icon: Trophy },
   { to: '/admin/comunidade', label: 'Comunidade', icon: MessageSquareText },
   { to: '/admin/mensagens', label: 'Mensagens', icon: Mail },
+  { to: '/app/perfil', label: 'Meu perfil', icon: User },
+  { to: '/app/definicoes', label: 'Definições', icon: Settings },
 ]
 
 export default function AdminLayout() {

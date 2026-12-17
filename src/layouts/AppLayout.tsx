@@ -20,11 +20,13 @@ const NAV = [
   { to: '/app/definicoes', label: 'Definições', icon: Settings },
 ]
 const BOTTOM = [{ ...NAV[0], short: 'Início' }, { ...NAV[1], short: 'Treinos' }, { ...NAV[2], short: 'Nutrição' }, { ...NAV[3], short: 'Progresso' }]
+const ADMIN_BOTTOM = [{ to: '/admin', short: 'Admin', icon: ShieldCheck }, { ...NAV[8], short: 'Perfil' }, { ...NAV[9], short: 'Definições' }]
 
 function NavItems({ onNavigate, unread, isAdmin }: { onNavigate?: () => void; unread: number; isAdmin: boolean }) {
+  const visibleItems = isAdmin ? NAV.filter(({ to }) => to === '/app/perfil' || to === '/app/definicoes') : NAV
   return (
     <nav aria-label="Principal" className="flex flex-col gap-1">
-      {NAV.map(({ to, label, icon: Icon, end }) => (
+      {visibleItems.map(({ to, label, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end} onClick={onNavigate}
           className={({ isActive }) => cn('group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition-colors',
             isActive ? 'bg-lime text-ink' : 'text-mute hover:bg-white/5 hover:text-white')}>
@@ -50,7 +52,8 @@ export default function AppLayout() {
   useEffect(() => { document.body.style.overflow = drawer ? 'hidden' : '' }, [drawer])
 
   if (!user) return <Navigate to="/entrar" replace state={{ from: pathname }} />
-  if (profile.data && !profile.data.onboarded && !pathname.startsWith('/app/definicoes')) return <Navigate to="/onboarding" replace />
+  if (user.role === 'admin' && pathname !== '/app/perfil' && pathname !== '/app/definicoes') return <Navigate to="/admin" replace />
+  if (user.role !== 'admin' && profile.data && !profile.data.onboarded && !pathname.startsWith('/app/definicoes')) return <Navigate to="/onboarding" replace />
 
   const unread = notifs.data?.filter((n) => !n.read).length ?? 0
   const out = () => { logout(); nav('/', { replace: true }) }
@@ -71,10 +74,10 @@ export default function AppLayout() {
         <div className="lg:hidden"><Logo to="/app" /></div>
         <p className="hidden text-sm text-mute lg:block">Move-te hoje. Vive melhor amanhã.</p>
         <div className="flex items-center gap-2">
-          <Link to="/app/notificacoes" aria-label={`Notificações${unread ? `, ${unread} por ler` : ''}`} className="relative rounded-xl p-2.5 text-mute transition-colors hover:bg-white/5 hover:text-white">
+          {user.role !== 'admin' && <Link to="/app/notificacoes" aria-label={`Notificações${unread ? `, ${unread} por ler` : ''}`} className="relative rounded-xl p-2.5 text-mute transition-colors hover:bg-white/5 hover:text-white">
             <Bell className="h-5 w-5" />
             {unread > 0 && <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-lime px-1 text-[10px] font-extrabold text-ink">{unread}</span>}
-          </Link>
+          </Link>}
           <Link to="/app/perfil" aria-label="Meu perfil"><Avatar name={user.name} size={38} /></Link>
           <button onClick={() => setDrawer(true)} aria-label="Abrir menu" className="rounded-xl p-2.5 text-mute hover:bg-white/5 hover:text-white lg:hidden"><Menu className="h-5 w-5" /></button>
         </div>
@@ -83,13 +86,13 @@ export default function AppLayout() {
       <main className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8"><Outlet /></main>
 
       {/* Navegação inferior mobile */}
-      <nav aria-label="Navegação rápida" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden">
-        {BOTTOM.map(({ to, short, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold', isActive ? 'text-lime' : 'text-mute')}>
-            <Icon className="h-5 w-5" />{short}
+      <nav aria-label="Navegação rápida" className={cn('fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden', user.role === 'admin' ? 'grid-cols-3' : 'grid-cols-5')}>
+        {(user.role === 'admin' ? ADMIN_BOTTOM : BOTTOM).map((item) => (
+          <NavLink key={item.to} to={item.to} end={'end' in item ? item.end : false} className={({ isActive }) => cn('flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold', isActive ? 'text-lime' : 'text-mute')}>
+            <item.icon className="h-5 w-5" />{item.short}
           </NavLink>
         ))}
-        <button onClick={() => setDrawer(true)} className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold text-mute"><HeartPulse className="h-5 w-5" />Mais</button>
+        {user.role !== 'admin' && <button onClick={() => setDrawer(true)} className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold text-mute"><HeartPulse className="h-5 w-5" />Mais</button>}
       </nav>
 
       {/* Drawer mobile */}
