@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BedDouble, CalendarCheck, Dumbbell, HeartPulse, LayoutDashboard, LogOut, Menu, Salad, Settings, TrendingUp, User, Users, X } from 'lucide-react'
+import { Bell, BedDouble, CalendarCheck, Dumbbell, HeartPulse, LayoutDashboard, LogOut, Menu, Salad, Settings, ShieldCheck, TrendingUp, User, Users, X } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { Avatar } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -21,7 +21,7 @@ const NAV = [
 ]
 const BOTTOM = [{ ...NAV[0], short: 'Início' }, { ...NAV[1], short: 'Treinos' }, { ...NAV[2], short: 'Nutrição' }, { ...NAV[3], short: 'Progresso' }]
 
-function NavItems({ onNavigate, unread }: { onNavigate?: () => void; unread: number }) {
+function NavItems({ onNavigate, unread, isAdmin }: { onNavigate?: () => void; unread: number; isAdmin: boolean }) {
   return (
     <nav aria-label="Principal" className="flex flex-col gap-1">
       {NAV.map(({ to, label, icon: Icon, end }) => (
@@ -33,6 +33,7 @@ function NavItems({ onNavigate, unread }: { onNavigate?: () => void; unread: num
           {to.endsWith('notificacoes') && unread > 0 && <span className="rounded-full bg-lime px-2 py-0.5 text-[11px] font-extrabold text-ink group-[.bg-lime]:bg-ink group-[.bg-lime]:text-lime">{unread}</span>}
         </NavLink>
       ))}
+      {isAdmin && <NavLink to="/admin" onClick={onNavigate} className={({ isActive }) => cn('group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition-colors', isActive ? 'bg-lime text-ink' : 'text-mute hover:bg-white/5 hover:text-white')}><ShieldCheck className="h-5 w-5 shrink-0" /><span className="flex-1">Administração</span></NavLink>}
     </nav>
   )
 }
@@ -59,7 +60,7 @@ export default function AppLayout() {
       {/* Sidebar desktop */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-line bg-ink p-5 lg:flex">
         <Logo to="/app" className="mb-8 px-2" />
-        <div className="-mr-2 flex-1 overflow-y-auto pr-2"><NavItems unread={unread} /></div>
+        <div className="-mr-2 flex-1 overflow-y-auto pr-2"><NavItems unread={unread} isAdmin={user?.role === 'admin'} /></div>
         <button onClick={out} className="mt-4 flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold text-mute transition-colors hover:bg-red-500/10 hover:text-red-400">
           <LogOut className="h-5 w-5" />Terminar sessão
         </button>
@@ -100,7 +101,7 @@ export default function AppLayout() {
               <div className="flex items-center gap-3"><Avatar name={user.name} size={44} /><div><p className="font-bold">{user.name}</p><p className="text-xs text-mute">{user.email}</p></div></div>
               <button onClick={() => setDrawer(false)} aria-label="Fechar menu" className="rounded-lg p-2 text-mute hover:bg-white/5"><X className="h-5 w-5" /></button>
             </div>
-            <NavItems unread={unread} onNavigate={() => setDrawer(false)} />
+            <NavItems unread={unread} isAdmin={user?.role === 'admin'} onNavigate={() => setDrawer(false)} />
             <button onClick={out} className="mt-4 flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold text-red-400 hover:bg-red-500/10"><LogOut className="h-5 w-5" />Terminar sessão</button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import express from 'express'
+import { DataTypes } from 'sequelize'
 import cors from 'cors'
 import helmet from 'helmet'
 import { env } from './config/env.js'
@@ -7,6 +8,7 @@ import authRoutes from './routes/auth.js'
 import catalogRoutes from './routes/catalog.js'
 import meRoutes from './routes/me.js'
 import communityRoutes from './routes/community.js'
+import adminRoutes from './routes/admin.js'
 import { sequelize } from './models/index.js'
 import { ensureCatalog } from './seed/catalog.js'
 
@@ -17,6 +19,15 @@ async function initialize() {
     initialization = (async () => {
       await sequelize.authenticate()
       await sequelize.sync()
+      const contactColumns = await sequelize.getQueryInterface().describeTable('contact_messages')
+      if (!contactColumns.isRead) {
+        try {
+          await sequelize.getQueryInterface().addColumn('contact_messages', 'isRead', { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false })
+        } catch (error) {
+          const code = error.original?.code ?? error.parent?.code
+          if (code !== 'ER_DUP_FIELDNAME' && !/duplicate column name/i.test(error.message)) throw error
+        }
+      }
       await ensureCatalog()
     })().catch((error) => {
       initialization = undefined
@@ -44,6 +55,7 @@ export function createApp() {
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'movia-api', time: new Date().toISOString() }))
   app.use('/api/auth', authRoutes)
+  app.use('/api/admin', adminRoutes)
   app.use('/api/me', meRoutes)
   app.use('/api', catalogRoutes)
   app.use('/api', communityRoutes)

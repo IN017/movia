@@ -18,6 +18,12 @@ const Community = lazy(() => import('./pages/Community'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Settings = lazy(() => import('./pages/Settings'))
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
+const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'))
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'))
+const AdminCatalog = lazy(() => import('./pages/admin/AdminCatalog'))
+const AdminCommunity = lazy(() => import('./pages/admin/AdminCommunity'))
+const AdminMessages = lazy(() => import('./pages/admin/AdminMessages'))
 
 const Fallback = () => (
   <div className="space-y-4 p-6" aria-busy="true" aria-label="A carregar">
@@ -55,6 +61,16 @@ export default function App() {
           <Route path="perfil" element={<Profile />} />
           <Route path="definicoes" element={<Settings />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
+        </Route>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminOverview />} />
+          <Route path="utilizadores" element={<AdminUsers />} />
+          <Route path="treinos" element={<AdminCatalog kind="plans" />} />
+          <Route path="alimentos" element={<AdminCatalog kind="foods" />} />
+          <Route path="dicas" element={<AdminCatalog kind="tips" />} />
+          <Route path="desafios" element={<AdminCatalog kind="challenges" />} />
+          <Route path="comunidade" element={<AdminCommunity />} />
+          <Route path="mensagens" element={<AdminMessages />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

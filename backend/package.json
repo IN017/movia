@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed/run.js",
+    "make-admin": "node src/seed/makeAdmin.js",
     "test": "node --test --test-concurrency=1 --test-reporter=spec tests/api.test.js"
   },
   "dependencies": {

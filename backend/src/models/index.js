@@ -190,6 +190,7 @@ export const ContactMessage = def('ContactMessage', {
   name: { type: T.STRING(120), allowNull: false },
   email: { type: T.STRING(160), allowNull: false },
   message: { type: T.TEXT, allowNull: false },
+  isRead: { type: T.BOOLEAN, allowNull: false, defaultValue: false },
 }, { tableName: 'contact_messages', updatedAt: false })
 
 /* ───────── Associações ───────── */

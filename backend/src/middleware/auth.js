@@ -21,3 +21,8 @@ export const requireAuth = wrap(async (req, _res, next) => {
   req.user = user
   next()
 })
+
+export const requireRole = (...roles) => (req, _res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) return next(new HttpError(403, 'Sem permissão.'))
+  next()
+}

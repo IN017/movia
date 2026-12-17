@@ -4,7 +4,7 @@ import { clearToken, getToken, setToken } from '../services/http'
 import { http } from '../services/http'
 import { api } from '../services/api'
 
-type Session = { email: string; name: string }
+export type Session = { id?: number; email: string; name: string; role?: 'user' | 'coach' | 'admin' }
 export type RegisterData = { name: string; email: string; phone: string; birth: string; gender: string; password: string }
 
 type AuthCtx = {
@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const logout = () => { setUser(null); sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION) }
     window.addEventListener('movia:logout', logout)
-    if (getToken() && !user) {
+    if (getToken() && (!user || !user.role)) {
       http<{ user: Session }>('/api/auth/me').then((data) => start(data.user, !!localStorage.getItem('movia:token'))).catch(logout)
     }
     return () => window.removeEventListener('movia:logout', logout)
@@ -46,17 +46,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const mail = email.trim().toLowerCase()
       const result = await http<{ token: string; user: Session }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: mail, password }) })
       setToken(result.token, remember)
-      start({ email: result.user.email, name: result.user.name }, remember)
+      start({ id: result.user.id, email: result.user.email, name: result.user.name, role: result.user.role }, remember)
     },
     async loginDemo() {
       const result = await http<{ token: string; user: Session }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: DEMO_EMAIL, password: DEMO_PASSWORD }) })
       setToken(result.token, true)
-      start({ email: result.user.email, name: result.user.name }, true)
+      start({ id: result.user.id, email: result.user.email, name: result.user.name, role: result.user.role }, true)
     },
     async register(d) {
       const result = await http<{ token: string; user: Session }>('/api/auth/register', { method: 'POST', body: JSON.stringify(d) })
       setToken(result.token, true)
-      start({ email: result.user.email, name: result.user.name }, true)
+      start({ id: result.user.id, email: result.user.email, name: result.user.name, role: result.user.role }, true)
     },
     logout() { clearToken(); sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION); setUser(null) },
     setName(name) {

@@ -27,3 +27,13 @@ Autenticação (`hooks/useAuth.tsx`) guarda a palavra-passe em claro só para de
 
 ## Imagens
 Fotografias vindas do Unsplash (`lib/utils.ts → IMG`). O componente `<Img>` mostra um fallback de marca se uma imagem não carregar.
+
+## Administração
+
+O painel fica em `/admin` e requer uma conta com o papel `admin`. Para promover uma conta existente, configure as variáveis da base de dados no ambiente do backend e execute dentro de `backend`:
+
+```sh
+node src/seed/makeAdmin.js utilizador@dominio.com
+```
+
+Depois de iniciar sessão novamente, a ligação **Administração** aparece na aplicação. A API administrativa está em `/api/admin`: resumo, utilizadores, planos e exercícios, alimentos, dicas, desafios, moderação da comunidade e mensagens de contacto. Todos estes endpoints exigem autenticação e papel `admin`.
