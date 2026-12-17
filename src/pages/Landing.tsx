@@ -243,8 +243,8 @@ export default function Landing() {
           <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Fala connosco</h2>
           <p className="mt-4 max-w-md text-mute">Dúvidas, parcerias ou sugestões? A nossa equipa responde em até 24 horas.</p>
           <ul className="mt-8 space-y-4 text-sm">
-            <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><Mail className="h-5 w-5" /></span>ola@movia.ao</li>
-            <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><Phone className="h-5 w-5" /></span>+244 900 000 000</li>
+            <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><Mail className="h-5 w-5" /></span>orlando45rua@gmail.com</li>
+            <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><Phone className="h-5 w-5" /></span>+244 948 463 697</li>
             <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><MapPin className="h-5 w-5" /></span>Benguela, Angola</li>
             <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><Smartphone className="h-5 w-5" /></span>App móvel em breve</li>
           </ul>
