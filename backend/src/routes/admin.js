@@ -113,5 +113,6 @@ router.get('/messages', wrap(async (req, res) => {
   res.json(paginated(rows, count, page, pageSize))
 }))
 router.patch('/messages/:id', wrap(async (req, res) => { const item = await idOr404(ContactMessage, positiveId.parse(req.params.id), 'Mensagem'); const { isRead } = z.object({ isRead: z.boolean() }).parse(req.body); await item.update({ isRead }); res.json(item) }))
+router.delete('/messages/:id', wrap(async (req, res) => { const item = await idOr404(ContactMessage, positiveId.parse(req.params.id), 'Mensagem'); await item.destroy(); res.status(204).end() }))
 
 export default router

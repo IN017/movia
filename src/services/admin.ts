@@ -34,4 +34,5 @@ export const adminApi = {
     return http<Page<AdminMessage>>(`/api/admin/messages?${query}`)
   },
   markMessage: (id: number, isRead: boolean) => http<AdminMessage>(`/api/admin/messages/${id}`, { method: 'PATCH', body: JSON.stringify({ isRead }) }),
+  deleteMessage: (id: number) => http<void>(`/api/admin/messages/${id}`, { method: 'DELETE' }),
 }
