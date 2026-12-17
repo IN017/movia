@@ -245,7 +245,7 @@ export default function Landing() {
           <ul className="mt-8 space-y-4 text-sm">
             <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><Mail className="h-5 w-5" /></span>ola@movia.ao</li>
             <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><Phone className="h-5 w-5" /></span>+244 900 000 000</li>
-            <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><MapPin className="h-5 w-5" /></span>Luanda, Angola</li>
+            <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><MapPin className="h-5 w-5" /></span>Benguela, Angola</li>
             <li className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lime"><Smartphone className="h-5 w-5" /></span>App móvel em breve</li>
           </ul>
         </div>

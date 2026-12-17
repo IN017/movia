@@ -106,7 +106,7 @@ export default function Profile() {
             <Input label="Nome completo" value={f.name} error={err.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             <Input label="Telefone" value={f.phone} error={err.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
             <div className="grid grid-cols-2 gap-4">
-              <Input label="Localização" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} placeholder="Luanda, Angola" />
+              <Input label="Localização" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} placeholder="Benguela, Angola" />
               <Select label="Género" optional value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })}><option value="">Prefiro não dizer</option><option>Feminino</option><option>Masculino</option><option>Outro</option></Select>
             </div>
             <Textarea label="Sobre mim" value={f.bio} maxLength={200} onChange={(e) => setF({ ...f, bio: e.target.value })} />
