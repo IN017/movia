@@ -1,5 +1,6 @@
 import express from 'express'
 import { DataTypes } from 'sequelize'
+import bcrypt from 'bcryptjs'
 import cors from 'cors'
 import helmet from 'helmet'
 import { env } from './config/env.js'
@@ -9,16 +10,31 @@ import catalogRoutes from './routes/catalog.js'
 import meRoutes from './routes/me.js'
 import communityRoutes from './routes/community.js'
 import adminRoutes from './routes/admin.js'
-import { sequelize } from './models/index.js'
+import { sequelize, User, Profile } from './models/index.js'
 import { ensureCatalog } from './seed/catalog.js'
 
 let initialization
+
+async function bootstrapAdmin() {
+  const email = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase()
+  const password = process.env.ADMIN_BOOTSTRAP_PASSWORD
+  if (!email && !password) return
+  if (!email || !password || password.length < 12 || password.length > 72) throw new Error('Configuração temporária de administrador inválida.')
+  if (process.env.NODE_ENV !== 'production') return
+  const passwordHash = await bcrypt.hash(password, 12)
+  let user = await User.findOne({ where: { email } })
+  if (user) await user.update({ role: 'admin', passwordHash })
+  else user = await User.create({ name: 'Administrador MOVIA', email, passwordHash, role: 'admin', phone: '', gender: '' })
+  await Profile.findOrCreate({ where: { UserId: user.id }, defaults: { UserId: user.id } })
+  console.info('Conta administrativa inicial configurada.')
+}
 
 async function initialize() {
   if (!initialization) {
     initialization = (async () => {
       await sequelize.authenticate()
       await sequelize.sync()
+      await bootstrapAdmin()
       const contactColumns = await sequelize.getQueryInterface().describeTable('contact_messages')
       if (!contactColumns.isRead) {
         try {
